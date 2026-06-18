@@ -1,67 +1,83 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
 import { faqs } from '@/data/faqs'
-import FAQItem from '@/components/FAQItem'
-import SectionTitle from '@/components/SectionTitle'
-import CTASection from '@/components/CTASection'
+
+const categoryOrder = ['محصولات', 'خرید و ارسال', 'مشاوره']
 
 export default function FAQPage() {
+  const [activeCategory, setActiveCategory] = useState('همه')
+
+  const categories = ['همه', ...categoryOrder]
+  const filtered = activeCategory === 'همه' ? faqs : faqs.filter(f => f.category === activeCategory)
+
   return (
-    <div className="min-h-screen pt-24">
+    <>
       {/* Hero */}
-      <div className="relative bg-gradient-to-br from-gray-900 to-green-950 py-20 px-4 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(143,186,106,0.1),transparent)]" />
-        <div className="relative z-10">
-          <h1 className="text-4xl md:text-6xl font-black text-white mb-4">سوالات متداول</h1>
-          <p className="text-gray-300 text-lg max-w-xl mx-auto leading-relaxed">
-            پاسخ به رایج‌ترین سوالات مشتریان melifa_collection
-          </p>
+      <section className="bg-[#0F0E0D] pt-36 pb-20 text-center px-6">
+        <span className="text-[#C9A84C] text-[9px] tracking-[0.7em] uppercase serif block mb-6">راهنما</span>
+        <h1 className="text-white mb-4" style={{ fontSize: 'clamp(2.5rem, 8vw, 6rem)', fontWeight: 200 }}>
+          سوالات متداول
+        </h1>
+        <p className="text-white/30 text-xs tracking-widest">هر چیزی که می‌خواهید بدانید</p>
+      </section>
+
+      {/* Filter */}
+      <section className="bg-white border-b border-[#C9A84C]/10">
+        <div className="max-w-3xl mx-auto px-6 flex gap-0 overflow-x-auto no-scrollbar">
+          {categories.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat)}
+              className={`text-[10px] tracking-[0.3em] uppercase px-5 py-4 whitespace-nowrap border-b-2 transition-all duration-200 ${
+                activeCategory === cat
+                  ? 'border-[#C9A84C] text-[#C9A84C]'
+                  : 'border-transparent text-[#0F0E0D]/40 hover:text-[#0F0E0D]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
-      </div>
+      </section>
 
       {/* FAQ list */}
-      <section className="section-padding bg-white">
-        <div className="max-w-3xl mx-auto">
-          <SectionTitle
-            title="همه سوالات"
-            subtitle="اگر پاسخ سوال خود را اینجا نیافتید، مستقیم با ما تماس بگیرید"
-          />
-          <div className="space-y-4">
-            {faqs.map((faq) => (
-              <FAQItem key={faq.id} faq={faq} />
+      <section className="bg-[#FAF7F2] py-16 md:py-24">
+        <div className="max-w-3xl mx-auto px-6 md:px-10">
+          <div className="divide-y divide-[#C9A84C]/10">
+            {filtered.map((faq) => (
+              <details key={faq.id} className="group py-6 cursor-pointer">
+                <summary className="flex items-center justify-between text-[#0F0E0D] text-sm font-medium list-none gap-4">
+                  <span>{faq.question}</span>
+                  <span className="text-[#C9A84C] text-xl leading-none flex-shrink-0 transition-transform duration-300 group-open:rotate-45">+</span>
+                </summary>
+                <div className="mt-4 pe-8 space-y-2">
+                  {faq.category && (
+                    <span className="text-[#C9A84C] text-[8px] tracking-[0.35em] uppercase">{faq.category}</span>
+                  )}
+                  <p className="text-[#0F0E0D]/55 text-sm leading-loose">{faq.answer}</p>
+                </div>
+              </details>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Still have questions? */}
-      <section className="section-padding bg-[#f8fdf5]">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl font-black text-gray-900 mb-4">هنوز سوال داری؟</h2>
-          <p className="text-gray-600 mb-8 text-lg leading-relaxed">
-            کارشناسان ما آماده پاسخگویی به تمام سوالات شما هستند. از طریق شبکه‌های اجتماعی یا فرم تماس با ما در ارتباط باشید.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="/contact"
-              className="bg-pistachio hover:bg-pistachio-dark text-white font-bold px-8 py-4 rounded-full transition-all duration-300 hover:shadow-lg hover:scale-105"
-            >
-              تماس با ما
-            </a>
-            {/* TODO: Replace #instagram with real Instagram URL */}
-            <a
-              href="#instagram"
-              className="border-2 border-pistachio text-pistachio hover:bg-pistachio hover:text-white font-bold px-8 py-4 rounded-full transition-all duration-300"
-            >
-              پیام در اینستاگرام
-            </a>
-          </div>
+      {/* Still questions */}
+      <section className="bg-[#0F0E0D] py-24 text-center px-6">
+        <span className="text-[#C9A84C] text-[9px] tracking-[0.55em] uppercase serif block mb-6">هنوز سوال دارید؟</span>
+        <h2 className="text-white mb-6" style={{ fontSize: 'clamp(1.5rem, 4vw, 3rem)', fontWeight: 200 }}>
+          با ما صحبت کنید
+        </h2>
+        <p className="text-white/30 text-sm mb-10 max-w-sm mx-auto">
+          کارشناسان melifa آماده پاسخ به هر سوال درباره محصولات و پوست‌تان هستند
+        </p>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Link href="/consultation" className="btn-gold">مشاوره رایگان</Link>
+          <Link href="/contact" className="btn-outline-gold">تماس با ما</Link>
         </div>
       </section>
-
-      <CTASection
-        title="آماده‌ای لباس رویاییت را سفارش بدی؟"
-        primaryBtn={{ label: 'ثبت سفارش اختصاصی', href: '/custom-order' }}
-        secondaryBtn={{ label: 'دیدن کالکشن‌ها', href: '/collections' }}
-      />
-    </div>
+    </>
   )
 }

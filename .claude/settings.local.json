@@ -1,7 +1,26 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir=false --import-alias=\"@/*\" --no-git)"
+      "Bash(npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir=false --import-alias=\"@/*\" --no-git)",
+      "Bash(npx next *)",
+      "Bash(npx prisma *)",
+      "Bash(node -e ' *)",
+      "Bash(npx tsc *)",
+      "Bash(python3 -c \"import json,sys; p=json.load\\(sys.stdin\\); print\\(p.get\\('dependencies',{}\\).get\\('next','?'\\), p.get\\('dependencies',{}\\).get\\('next-auth','not installed'\\)\\)\")",
+      "Bash(npm install *)",
+      "Bash(npm view *)",
+      "Bash(python3 -c \"import json,sys; v=json.load\\(sys.stdin\\); print\\([x for x in v if not \\('beta' in x or 'alpha' in x or 'rc' in x\\)][-5:]\\)\")",
+      "Bash(mkdir -p \"/Users/alitaya/melifa collection1/types\" \\\\ *)",
+      "Bash(mkdir -p '/Users/alitaya/melifa collection1/types' '/Users/alitaya/melifa collection1/app/api/auth/[...nextauth]' '/Users/alitaya/melifa collection1/app/api/admin/products/[id]' '/Users/alitaya/melifa collection1/app/api/admin/blog/[id]' '/Users/alitaya/melifa collection1/app/api/admin/consultations/[id]' '/Users/alitaya/melifa collection1/app/api/admin/orders/[id]' '/Users/alitaya/melifa collection1/app/api/orders' '/Users/alitaya/melifa collection1/app/api/payment/create' '/Users/alitaya/melifa collection1/app/api/payment/verify' '/Users/alitaya/melifa collection1/app/api/payment/callback' '/Users/alitaya/melifa collection1/app/admin/login' '/Users/alitaya/melifa collection1/app/admin/products/new' '/Users/alitaya/melifa collection1/app/admin/blog/new' '/Users/alitaya/melifa collection1/app/admin/consultations' '/Users/alitaya/melifa collection1/app/admin/orders' '/Users/alitaya/melifa collection1/app/admin/payments' '/Users/alitaya/melifa collection1/app/admin/users' '/Users/alitaya/melifa collection1/app/admin/seo' '/Users/alitaya/melifa collection1/lib/payment' '/Users/alitaya/melifa collection1/.github/workflows')",
+      "Bash(mkdir -p '/Users/alitaya/melifa collection1/app/admin/products/[id]/edit' '/Users/alitaya/melifa collection1/app/admin/blog/[id]/edit')",
+      "Bash(xargs sed -i '' 's/err\\\\.errors\\\\[0\\\\]/err.issues[0]/g')",
+      "Bash(npm run *)",
+      "Bash(node -e \"const {z} = require\\('zod'\\); const s = z.email\\('test'\\); console.log\\('z.email ok'\\);\")",
+      "Bash(node -e \"const {z} = require\\('zod'\\); const r = z.string\\(\\).email; console.log\\(typeof r\\);\")",
+      "Bash(node -e \"const {z} = require\\('zod'\\); const s = z.object\\({e: z.email\\('test'\\).optional\\(\\).or\\(z.literal\\(''\\)\\)}\\); const r = s.safeParse\\({e:'bad'}\\); console.log\\(r.success, r.error?.flatten\\(\\).fieldErrors\\);\")",
+      "Bash(ls data/)",
+      "Bash(ls public/)",
+      "mcp__Claude_Preview__preview_start"
     ]
   }
 }

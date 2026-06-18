@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Melifa — Digital Universe</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;700;900&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --c:#00FFFF;--v:#7B2FFF;--p:#FF0080;--g:#00FF88;--go:#FFB800;
+  --bg:#020008;--glass:rgba(5,0,20,.65);
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:#fff;
+  font-family:'Vazirmatn',sans-serif;
+  direction:rtl;overflow-x:hidden;
+}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--v)}
+
+/* ── CANVASES ── */
+#three-bg{position:fixed;inset:0;z-index:0}
+#p2d{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ── SCANLINES ── */
+.scanlines{
+  position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.05) 3px,rgba(0,0,0,.05) 4px);
+}
+.scan-beam{
+  position:fixed;inset-x:0;top:0;height:60px;z-index:3;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,rgba(0,255,255,.04),transparent);
+  animation:scanDown 5s linear infinite;
+}
+@keyframes scanDown{0%{top:-60px}100%{top:100vh}}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;inset-x:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 40px;
+  background:linear-gradient(to bottom,rgba(2,0,8,.9),transparent);
+  backdrop-filter:blur(8px);
+}
+.nav-logo{
+  font-family:Georgia,serif;letter-spacing:.35em;text-transform:uppercase;
+  font-size:1.1rem;font-weight:300;
+  background:linear-gradient(135deg,var(--c),var(--v));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  text-shadow:none;filter:drop-shadow(0 0 8px rgba(0,255,255,.5));
+}
+.nav-links{display:flex;gap:28px;list-style:none}
+.nav-links a{
+  color:rgba(255,255,255,.55);font-size:.78rem;
+  letter-spacing:.25em;text-transform:uppercase;text-decoration:none;
+  transition:color .3s,text-shadow .3s;
+}
+.nav-links a:hover{color:var(--c);text-shadow:0 0 10px var(--c)}
+.nav-cta{
+  padding:10px 22px;border-radius:3px;
+  background:linear-gradient(135deg,var(--v),var(--c));
+  color:#000;font-size:.72rem;font-weight:700;
+  letter-spacing:.3em;text-transform:uppercase;text-decoration:none;
+  box-shadow:0 0 20px rgba(0,255,255,.3);transition:all .3s;
+}
+.nav-cta:hover{box-shadow:0 0 40px rgba(0,255,255,.6);transform:scale(1.05)}
+
+/* ── HUD CORNERS ── */
+.hud-corner{
+  position:fixed;z-index:50;pointer-events:none;
+  width:60px;height:60px;
+}
+.hud-tl{top:80px;right:24px;border-top:1px solid rgba(0,255,255,.4);border-right:1px solid rgba(0,255,255,.4)}
+.hud-bl{bottom:24px;right:24px;border-bottom:1px solid rgba(0,255,255,.4);border-right:1px solid rgba(0,255,255,.4)}
+.hud-tr{top:80px;left:24px;border-top:1px solid rgba(123,47,255,.4);border-left:1px solid rgba(123,47,255,.4)}
+.hud-br{bottom:24px;left:24px;border-bottom:1px solid rgba(123,47,255,.4);border-left:1px solid rgba(123,47,255,.4)}
+
+/* ── HUD DATA ── */
+.hud-data{
+  position:fixed;left:28px;top:50%;transform:translateY(-50%);
+  z-index:50;pointer-events:none;
+  display:flex;flex-direction:column;gap:6px;
+}
+.hud-data span{
+  font-family:monospace;font-size:.6rem;
+  color:rgba(0,255,136,.5);letter-spacing:.1em;
+}
+.hud-data-r{
+  position:fixed;right:28px;top:50%;transform:translateY(-50%);
+  z-index:50;pointer-events:none;
+  display:flex;flex-direction:column;gap:6px;align-items:flex-end;
+}
+.hud-data-r span{font-family:monospace;font-size:.6rem;color:rgba(123,47,255,.5);letter-spacing:.1em}
+
+/* ── SECTIONS ── */
+section{position:relative;z-index:10}
+
+/* ── HERO ── */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:120px 24px 60px;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:6px 18px;border-radius:40px;margin-bottom:32px;
+  border:1px solid rgba(0,255,255,.25);
+  background:rgba(0,255,255,.05);backdrop-filter:blur(8px);
+  font-size:.65rem;letter-spacing:.5em;text-transform:uppercase;
+  color:var(--c);font-family:monospace;
+}
+.hero-badge::before,.hero-badge::after{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--c);box-shadow:0 0 10px var(--c);
+  animation:blink 1.5s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+.hero-title{
+  font-family:Georgia,serif;font-weight:300;
+  font-size:clamp(5rem,15vw,12rem);line-height:.9;
+  letter-spacing:-.02em;margin-bottom:24px;
+  background:linear-gradient(135deg,#fff 0%,var(--c) 30%,var(--v) 60%,var(--p) 85%,#fff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(0,255,255,.35));
+  animation:titleGlow 4s ease-in-out infinite;
+}
+@keyframes titleGlow{
+  0%,100%{filter:drop-shadow(0 0 40px rgba(0,255,255,.35))}
+  50%{filter:drop-shadow(0 0 80px rgba(123,47,255,.5))}
+}
+.hero-glitch{
+  position:relative;display:inline-block;
+}
+.hero-glitch::before,.hero-glitch::after{
+  content:attr(data-text);position:absolute;inset:0;
+  font-family:Georgia,serif;font-size:inherit;font-weight:inherit;
+  background:linear-gradient(135deg,#fff 0%,var(--c) 30%,var(--v) 60%,var(--p) 85%,#fff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:glitch1 6s steps(1) infinite;
+}
+.hero-glitch::after{animation:glitch2 6s steps(1) infinite}
+@keyframes glitch1{
+  0%,88%,100%{clip-path:none;transform:none}
+  89%{clip-path:inset(15% 0 70% 0);transform:translate(-4px,0)}
+  90%{clip-path:inset(55% 0 25% 0);transform:translate(4px,0)}
+  91%{clip-path:none;transform:none}
+}
+@keyframes glitch2{
+  0%,91%,100%{clip-path:none;transform:none}
+  92%{clip-path:inset(35% 0 45% 0);transform:translate(3px,0)}
+  93%{clip-path:inset(70% 0 10% 0);transform:translate(-3px,0)}
+  94%{clip-path:none;transform:none}
+}
+
+.hero-sub{
+  font-size:clamp(1rem,2.5vw,1.5rem);font-weight:200;
+  color:rgba(255,255,255,.6);max-width:40ch;margin:0 auto 48px;
+  line-height:1.7;letter-spacing:.05em;
+  text-shadow:0 0 30px rgba(123,47,255,.3);
+}
+.hero-sub em{color:var(--c);font-style:normal;text-shadow:0 0 15px var(--c)}
+.hero-sub b{color:var(--p);font-weight:400;text-shadow:0 0 15px var(--p)}
+
+.hero-btns{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.btn-primary{
+  padding:16px 40px;border-radius:3px;text-decoration:none;
+  background:linear-gradient(135deg,var(--v),var(--c));
+  color:#000;font-weight:800;font-size:.8rem;
+  letter-spacing:.35em;text-transform:uppercase;
+  box-shadow:0 0 40px rgba(0,255,255,.4),0 0 80px rgba(123,47,255,.2);
+  transition:all .3s;display:inline-flex;align-items:center;gap:10px;
+}
+.btn-primary:hover{transform:scale(1.06);box-shadow:0 0 60px rgba(0,255,255,.6),0 0 120px rgba(123,47,255,.3)}
+.btn-outline{
+  padding:16px 40px;border-radius:3px;text-decoration:none;
+  border:1px solid rgba(0,255,255,.35);
+  background:rgba(0,255,255,.06);backdrop-filter:blur(12px);
+  color:var(--c);font-size:.8rem;
+  letter-spacing:.35em;text-transform:uppercase;
+  box-shadow:0 0 20px rgba(0,255,255,.08);
+  transition:all .3s;display:inline-flex;align-items:center;gap:10px;
+}
+.btn-outline:hover{border-color:var(--c);background:rgba(0,255,255,.12);box-shadow:0 0 40px rgba(0,255,255,.2)}
+
+.scroll-hint{
+  margin-top:60px;display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:.4;animation:fadeInUp 1s ease .8s both;
+}
+.scroll-hint span{font-size:.6rem;letter-spacing:.5em;text-transform:uppercase;color:var(--c);font-family:monospace}
+.scroll-line{width:1px;height:50px;background:linear-gradient(to bottom,var(--c),transparent);animation:scrollPulse 2s ease-in-out infinite}
+@keyframes scrollPulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ── STATS ── */
+.stats{padding:0 24px 80px}
+.stats-inner{
+  max-width:900px;margin:0 auto;
+  background:var(--glass);border:1px solid rgba(0,255,255,.12);
+  border-radius:10px;backdrop-filter:blur(24px);
+  box-shadow:0 0 60px rgba(0,255,255,.06),inset 0 0 60px rgba(123,47,255,.04);
+  overflow:hidden;
+}
+.stats-bar{
+  height:2px;
+  background:linear-gradient(to right,transparent,var(--c),var(--v),var(--p),transparent);
+  animation:barFlow 3s linear infinite;
+  background-size:200% 100%;
+}
+@keyframes barFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+.stats-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:0;padding:32px;
+}
+@media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr);gap:20px 0}}
+.stat-item{
+  text-align:center;position:relative;padding:8px;
+  border-left:1px solid rgba(255,255,255,.06);
+}
+.stat-item:first-child{border-left:none}
+.stat-n{
+  font-family:monospace;font-weight:700;
+  font-size:clamp(1.6rem,3.5vw,2.5rem);
+  display:block;
+}
+.stat-l{color:rgba(255,255,255,.35);font-size:.7rem;letter-spacing:.2em;margin-top:4px;display:block}
+
+/* ── CARDS ── */
+.cards{padding:60px 24px 80px}
+.section-label{
+  text-align:center;margin-bottom:48px;
+  font-size:.65rem;letter-spacing:.7em;text-transform:uppercase;font-family:monospace;
+}
+.cards-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:24px;max-width:980px;margin:0 auto;
+}
+.card{
+  background:var(--glass);border-radius:12px;padding:36px 30px;
+  backdrop-filter:blur(24px);position:relative;overflow:hidden;
+  transition:transform .25s ease,box-shadow .25s ease;cursor:pointer;
+}
+.card::before{
+  content:'';position:absolute;inset:0;border-radius:12px;
+  background:linear-gradient(135deg,var(--card-c,var(--c))0%,transparent 50%);
+  opacity:.06;
+}
+.card-border{
+  position:absolute;inset:0;border-radius:12px;
+  border:1px solid var(--card-c,var(--c));opacity:.2;
+  transition:opacity .3s;
+}
+.card:hover .card-border{opacity:.5}
+.card:hover{box-shadow:0 0 50px rgba(0,255,255,.12)}
+
+/* corner brackets */
+.card .corner{position:absolute;width:14px;height:14px}
+.card .corner.tl{top:0;right:0;border-top:2px solid var(--card-c,var(--c));border-right:2px solid var(--card-c,var(--c));opacity:.7}
+.card .corner.tr{top:0;left:0;border-top:2px solid var(--card-c,var(--c));border-left:2px solid var(--card-c,var(--c));opacity:.7}
+.card .corner.bl{bottom:0;right:0;border-bottom:2px solid var(--card-c,var(--c));border-right:2px solid var(--card-c,var(--c));opacity:.7}
+.card .corner.br{bottom:0;left:0;border-bottom:2px solid var(--card-c,var(--c));border-left:2px solid var(--card-c,var(--c));opacity:.7}
+
+.card-tag{
+  font-family:monospace;font-size:.6rem;letter-spacing:.5em;text-transform:uppercase;
+  color:var(--card-c,var(--c));opacity:.6;margin-bottom:20px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-dots{display:flex;gap:5px}
+.card-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--card-c,var(--c));opacity:.3;
+}
+.card-dot:first-child{opacity:1;box-shadow:0 0 8px var(--card-c,var(--c));animation:dotBlink 2s infinite}
+@keyframes dotBlink{0%,100%{opacity:1}50%{opacity:.3}}
+.card-icon{
+  font-size:3rem;line-height:1;margin-bottom:20px;
+  color:var(--card-c,var(--c));
+  text-shadow:0 0 20px var(--card-c,var(--c)),0 0 40px rgba(0,0,0,0);
+  filter:drop-shadow(0 0 10px var(--card-c,var(--c)));
+}
+.card h3{font-size:1.25rem;font-weight:300;color:#fff;margin-bottom:12px;letter-spacing:.05em}
+.card p{font-size:.82rem;line-height:1.8;color:rgba(255,255,255,.45)}
+.card-footer{
+  margin-top:28px;padding-top:16px;
+  border-top:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-status{font-family:monospace;font-size:.58rem;color:var(--card-c,var(--c));opacity:.5;letter-spacing:.2em}
+.card-arrow{color:var(--card-c,var(--c));font-size:1.2rem;transition:transform .3s}
+.card:hover .card-arrow{transform:translateX(-6px)}
+
+/* float animations */
+.card:nth-child(1){animation:float1 7s ease-in-out infinite}
+.card:nth-child(2){animation:float2 8.5s ease-in-out infinite}
+.card:nth-child(3){animation:float3 6.8s ease-in-out infinite}
+@keyframes float1{0%,100%{transform:translateY(0) rotate(0deg)}40%{transform:translateY(-14px) rotate(.3deg)}70%{transform:translateY(-6px) rotate(-.2deg)}}
+@keyframes float2{0%,100%{transform:translateY(-8px)}50%{transform:translateY(6px)}}
+@keyframes float3{0%,100%{transform:translateY(0) rotate(0deg)}30%{transform:translateY(-18px) rotate(.4deg)}60%{transform:translateY(-4px)}}
+
+/* ── PROCESS / TERMINAL ── */
+.process{padding:60px 24px 80px}
+.terminal{
+  max-width:900px;margin:0 auto;
+  background:rgba(0,0,0,.7);border:1px solid rgba(0,255,136,.15);
+  border-radius:10px;backdrop-filter:blur(20px);overflow:hidden;
+}
+.terminal-bar{
+  display:flex;align-items:center;gap:8px;padding:12px 20px;
+  background:rgba(0,0,0,.5);border-bottom:1px solid rgba(0,255,136,.1);
+}
+.terminal-dot{width:10px;height:10px;border-radius:50%}
+.terminal-body{display:grid;grid-template-columns:1fr 1px 1fr}
+.terminal-pane{padding:40px 36px}
+.t-divider{background:linear-gradient(to bottom,transparent,rgba(0,255,136,.2),transparent)}
+.t-line{
+  display:flex;align-items:flex-start;gap:16px;margin-bottom:28px;
+}
+.t-num{
+  font-family:monospace;font-size:1.8rem;font-weight:100;
+  flex-shrink:0;line-height:1;
+}
+.t-text{font-size:.85rem;color:rgba(255,255,255,.55);line-height:1.7;padding-top:.4rem}
+.t-sub{color:rgba(255,255,255,.25);font-size:.65rem;margin-top:6px;letter-spacing:.15em}
+.terminal-quote{
+  font-size:clamp(1.1rem,2.5vw,1.5rem);font-weight:200;
+  color:#fff;line-height:1.6;margin-bottom:28px;
+  text-shadow:0 0 20px rgba(0,255,255,.2);
+}
+.terminal-code{
+  font-family:monospace;font-size:.75rem;line-height:2;
+  color:rgba(255,255,255,.4);background:rgba(0,0,0,.4);
+  padding:16px;border-radius:6px;border:1px solid rgba(0,255,136,.1);
+}
+.t-green{color:var(--g)}
+.t-cyan{color:var(--c)}
+.t-cursor{
+  display:inline-block;width:8px;height:14px;background:var(--c);
+  vertical-align:middle;animation:cursorBlink .8s steps(1) infinite;
+}
+@keyframes cursorBlink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── SHOWCASE ── */
+.showcase{padding:60px 24px 80px}
+.showcase-grid{
+  max-width:900px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:16px;
+}
+@media(max-width:600px){.showcase-grid{grid-template-columns:repeat(2,1fr)}}
+.showcase-item{
+  aspect-ratio:3/4;border-radius:8px;
+  background:var(--glass);border:1px solid rgba(255,255,255,.07);
+  backdrop-filter:blur(10px);overflow:hidden;
+  position:relative;cursor:pointer;
+  transition:transform .3s,box-shadow .3s;
+}
+.showcase-item:hover{transform:scale(1.04);box-shadow:0 0 40px rgba(0,255,255,.15)}
+.showcase-img{
+  width:100%;height:100%;object-fit:cover;object-position:top;
+  transition:transform .6s;
+}
+.showcase-item:hover .showcase-img{transform:scale(1.08)}
+.showcase-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(2,0,8,.85),rgba(2,0,8,.2),transparent);
+  display:flex;align-items:flex-end;padding:16px;
+  opacity:0;transition:opacity .3s;
+}
+.showcase-item:hover .showcase-overlay{opacity:1}
+.showcase-label{
+  font-size:.65rem;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--c);background:rgba(0,255,255,.1);
+  border:1px solid rgba(0,255,255,.3);border-radius:2px;
+  padding:6px 12px;font-family:monospace;
+}
+/* placeholder if no image */
+.showcase-placeholder{
+  width:100%;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+.showcase-placeholder .icon{font-size:2.5rem;opacity:.3}
+.showcase-placeholder .lbl{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;opacity:.2;font-family:monospace}
+
+/* ── CTA ── */
+.cta{
+  min-height:85vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;padding:80px 24px;
+  position:relative;overflow:hidden;
+}
+/* decorative rings */
+.cta-ring{
+  position:absolute;border-radius:50%;border:1px solid;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.cta-ring:nth-child(1){width:300px;height:300px;border-color:rgba(0,255,255,.08);animation:ringPulse 3s ease-out infinite}
+.cta-ring:nth-child(2){width:500px;height:500px;border-color:rgba(123,47,255,.06);animation:ringPulse 3s ease-out .8s infinite}
+.cta-ring:nth-child(3){width:700px;height:700px;border-color:rgba(255,0,128,.04);animation:ringPulse 3s ease-out 1.6s infinite}
+@keyframes ringPulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.8}100%{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
+
+.cta-label{
+  font-size:.65rem;letter-spacing:.7em;text-transform:uppercase;font-family:monospace;
+  color:var(--g);text-shadow:0 0 10px var(--g);margin-bottom:20px;
+}
+.cta-title{
+  font-size:clamp(4rem,18vw,13rem);font-family:Georgia,serif;font-weight:200;
+  line-height:.9;margin-bottom:24px;
+  background:linear-gradient(135deg,#fff 0%,var(--c) 30%,var(--v) 60%,var(--p) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 50px rgba(0,255,255,.3));
+}
+.cta-sub{
+  font-size:.75rem;letter-spacing:.4em;text-transform:uppercase;font-family:monospace;
+  color:rgba(255,255,255,.3);margin-bottom:48px;
+}
+.cta-btns{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+
+/* ── FOOTER ── */
+footer{
+  padding:40px 24px;text-align:center;
+  border-top:1px solid rgba(0,255,255,.07);
+}
+.footer-logo{
+  font-family:Georgia,serif;letter-spacing:.4em;text-transform:uppercase;
+  font-size:1.3rem;font-weight:200;margin-bottom:12px;
+  background:linear-gradient(135deg,var(--c),var(--v));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+footer p{font-size:.65rem;color:rgba(255,255,255,.2);letter-spacing:.2em}
+
+/* ── REVEAL ANIMATIONS ── */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.reveal.in{opacity:1;transform:none}
+.reveal-d1{transition-delay:.1s}.reveal-d2{transition-delay:.2s}.reveal-d3{transition-delay:.3s}
+
+@keyframes fadeInUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+
+/* responsive nav */
+@media(max-width:768px){
+  nav{padding:14px 20px}
+  .nav-links{display:none}
+  .hero-title{font-size:clamp(3.5rem,18vw,8rem)}
+}
+</style>
+</head>
+<body>
+
+<!-- Three.js 3D canvas -->
+<canvas id="three-bg"></canvas>
+
+<!-- 2D particle canvas -->
+<canvas id="p2d"></canvas>
+
+<!-- Visual overlays -->
+<div class="scanlines"></div>
+<div class="scan-beam"></div>
+
+<!-- HUD corners -->
+<div class="hud-corner hud-tl"></div>
+<div class="hud-corner hud-bl"></div>
+<div class="hud-corner hud-tr"></div>
+<div class="hud-corner hud-br"></div>
+
+<!-- HUD data readouts -->
+<div class="hud-data">
+  <span id="hud-fps">FPS: 60</span>
+  <span id="hud-particles">PARTICLES: 20000</span>
+  <span>SYS: ONLINE</span>
+  <span style="color:rgba(255,0,128,.4)">RENDER: GL</span>
+</div>
+<div class="hud-data-r">
+  <span>LAT: 35.6°N</span>
+  <span>LON: 51.3°E</span>
+  <span>ALT: ORBIT</span>
+  <span id="hud-time" style="color:rgba(0,255,255,.4)">00:00:00</span>
+</div>
+
+<!-- ══════════════════════════════════════ NAV -->
+<nav>
+  <div class="nav-logo">Melifa</div>
+  <ul class="nav-links">
+    <li><a href="/">صفحه اصلی</a></li>
+    <li><a href="/collections">کالکشن‌ها</a></li>
+    <li><a href="/gallery">گالری</a></li>
+    <li><a href="/contact">تماس</a></li>
+  </ul>
+  <a href="/custom-order" class="nav-cta">⬡ سفارش</a>
+</nav>
+
+<!-- ══════════════════════════════════════ HERO -->
+<section class="hero">
+  <div class="hero-badge">◈ melifa collection ◈</div>
+
+  <h1 class="hero-title">
+    <span class="hero-glitch" data-text="Melifa">Melifa</span>
+  </h1>
+
+  <p class="hero-sub">
+    هر لباس، یک <em>کیهان</em> از خلاقیت —<br/>
+    فقط برای <b>شما</b> خلق می‌شود
+  </p>
+
+  <div class="hero-btns">
+    <a href="/custom-order" class="btn-primary">⬡ سفارش اختصاصی</a>
+    <a href="/collections"  class="btn-outline">کالکشن‌ها →</a>
+  </div>
+
+  <div class="scroll-hint">
+    <span>scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ STATS -->
+<section class="stats reveal">
+  <div class="stats-inner">
+    <div class="stats-bar"></div>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <span class="stat-n" style="color:var(--c);text-shadow:0 0 20px var(--c)">+۱۵</span>
+        <span class="stat-l">مدل طراحی‌شده</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-n" style="color:var(--v);text-shadow:0 0 20px var(--v)">۱۰۰٪</span>
+        <span class="stat-l">شخصی‌دوزی</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-n" style="color:var(--p);text-shadow:0 0 20px var(--p)">+۵۰</span>
+        <span class="stat-l">مشتری راضی</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-n" style="color:var(--g);text-shadow:0 0 20px var(--g)">∞</span>
+        <span class="stat-l">امکانات سفارش</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ CARDS -->
+<section class="cards">
+  <div class="section-label reveal" style="color:var(--v);text-shadow:0 0 10px var(--v)">◈ COLLECTION INTERFACE ◈</div>
+  <div class="cards-grid">
+
+    <div class="card reveal reveal-d1" style="--card-c:var(--c)" onmousemove="tilt(event,this)" onmouseleave="untilt(this)">
+      <div class="card-border"></div>
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="card-tag">
+        DESIGN.MATRIX
+        <div class="card-dots"><div class="card-dot"></div><div class="card-dot"></div><div class="card-dot"></div></div>
+      </div>
+      <div class="card-icon">◈</div>
+      <h3>طراحی اختصاصی</h3>
+      <p>هر لباس بر اساس اندازه، سلیقه و شخصیت شما از صفر طراحی می‌شود.</p>
+      <div class="card-footer">
+        <span class="card-status">SYS.ACTIVE</span>
+        <span class="card-arrow">→</span>
+      </div>
+    </div>
+
+    <div class="card reveal reveal-d2" style="--card-c:var(--v)" onmousemove="tilt(event,this)" onmouseleave="untilt(this)">
+      <div class="card-border"></div>
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="card-tag">
+        MATERIAL.CORE
+        <div class="card-dots"><div class="card-dot"></div><div class="card-dot"></div><div class="card-dot"></div></div>
+      </div>
+      <div class="card-icon">⬡</div>
+      <h3>پارچه‌های برتر</h3>
+      <p>انتخاب از میان صدها پارچه لوکس با بافت و رنگ‌بندی بی‌نظیر.</p>
+      <div class="card-footer">
+        <span class="card-status">SYS.ACTIVE</span>
+        <span class="card-arrow">→</span>
+      </div>
+    </div>
+
+    <div class="card reveal reveal-d3" style="--card-c:var(--p)" onmousemove="tilt(event,this)" onmouseleave="untilt(this)">
+      <div class="card-border"></div>
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="card-tag">
+        DELIVERY.PROTO
+        <div class="card-dots"><div class="card-dot"></div><div class="card-dot"></div><div class="card-dot"></div></div>
+      </div>
+      <div class="card-icon">◇</div>
+      <h3>تحویل سراسری</h3>
+      <p>ارسال سریع و مطمئن به سراسر ایران با بسته‌بندی ویژه.</p>
+      <div class="card-footer">
+        <span class="card-status">SYS.ACTIVE</span>
+        <span class="card-arrow">→</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ PROCESS / TERMINAL -->
+<section class="process">
+  <div class="section-label reveal" style="color:var(--g);text-shadow:0 0 10px var(--g)">◈ PROCESS // v2.0 ◈</div>
+  <div class="terminal reveal">
+    <div class="terminal-bar">
+      <div class="terminal-dot" style="background:#FF5F57"></div>
+      <div class="terminal-dot" style="background:#FEBC2E"></div>
+      <div class="terminal-dot" style="background:#28C840"></div>
+      <span style="margin-right:auto;font-family:monospace;font-size:.65rem;color:rgba(255,255,255,.3);letter-spacing:.2em">MELIFA_ATELIER.SH</span>
+    </div>
+    <div class="terminal-body">
+      <div class="terminal-pane">
+        <div class="t-line">
+          <span class="t-num" style="color:rgba(0,255,255,.5)">۰۱</span>
+          <div>
+            <div class="t-text">ارسال عکس یا انتخاب مدل</div>
+            <div class="t-sub">STEP_01 // IMAGE_UPLOAD</div>
+          </div>
+        </div>
+        <div class="t-line">
+          <span class="t-num" style="color:rgba(123,47,255,.5)">۰۲</span>
+          <div>
+            <div class="t-text">مشاوره، رنگ و خرج‌کار</div>
+            <div class="t-sub">STEP_02 // COLOR_CONSULT</div>
+          </div>
+        </div>
+        <div class="t-line">
+          <span class="t-num" style="color:rgba(255,0,128,.5)">۰۳</span>
+          <div>
+            <div class="t-text">اندازه‌گیری و دوخت</div>
+            <div class="t-sub">STEP_03 // MEASURE_SEW</div>
+          </div>
+        </div>
+        <div class="t-line" style="margin-bottom:0">
+          <span class="t-num" style="color:rgba(0,255,136,.5)">۰۴</span>
+          <div>
+            <div class="t-text">تحویل لباس نهایی</div>
+            <div class="t-sub">STEP_04 // DELIVERY</div>
+          </div>
+        </div>
+      </div>
+      <div class="t-divider"></div>
+      <div class="terminal-pane" style="display:flex;flex-direction:column;justify-content:center">
+        <div class="terminal-quote">
+          «هر لباس، یک <span style="color:var(--c)">نسخه اختصاصی</span> از شخصیت شماست.»
+        </div>
+        <div class="terminal-code">
+          <div><span class="t-green">›</span> connecting to atelier...</div>
+          <div><span class="t-green">›</span> loading design matrix...</div>
+          <div><span class="t-cyan">›</span> session ready <span class="t-cursor"></span></div>
+        </div>
+        <a href="/custom-order" style="margin-top:24px;display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:4px;background:linear-gradient(135deg,rgba(255,0,128,.15),rgba(123,47,255,.15));border:1px solid rgba(255,0,128,.3);color:var(--p);font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;text-decoration:none;font-family:monospace;box-shadow:0 0 20px rgba(255,0,128,.1);transition:all .3s" onmouseover="this.style.boxShadow='0 0 40px rgba(255,0,128,.3)'" onmouseout="this.style.boxShadow='0 0 20px rgba(255,0,128,.1)'">
+          INITIATE ORDER →
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ SHOWCASE -->
+<section class="showcase">
+  <div class="section-label reveal" style="color:var(--go);text-shadow:0 0 10px var(--go)">◈ GALLERY MATRIX ◈</div>
+  <div class="showcase-grid">
+    <div class="showcase-item reveal reveal-d1">
+      <img src="/images/IMG_7352.jpg" alt="melifa" class="showcase-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="showcase-placeholder" style="display:none"><div class="icon">◈</div><div class="lbl">DRESS_01</div></div>
+      <div class="showcase-overlay"><span class="showcase-label">سفارش مشابه</span></div>
+    </div>
+    <div class="showcase-item reveal reveal-d2">
+      <img src="/images/IMG_7356.jpg" alt="melifa" class="showcase-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="showcase-placeholder" style="display:none"><div class="icon">⬡</div><div class="lbl">DRESS_02</div></div>
+      <div class="showcase-overlay"><span class="showcase-label">سفارش مشابه</span></div>
+    </div>
+    <div class="showcase-item reveal reveal-d3">
+      <img src="/images/IMG_7349.jpg" alt="melifa" class="showcase-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="showcase-placeholder" style="display:none"><div class="icon">◇</div><div class="lbl">DRESS_03</div></div>
+      <div class="showcase-overlay"><span class="showcase-label">سفارش مشابه</span></div>
+    </div>
+    <div class="showcase-item reveal">
+      <img src="/images/IMG_7362.jpg" alt="melifa" class="showcase-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="showcase-placeholder" style="display:none"><div class="icon">★</div><div class="lbl">DRESS_04</div></div>
+      <div class="showcase-overlay"><span class="showcase-label">سفارش مشابه</span></div>
+    </div>
+    <div class="showcase-item reveal reveal-d1">
+      <img src="/images/IMG_7350.jpg" alt="melifa" class="showcase-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="showcase-placeholder" style="display:none"><div class="icon">◈</div><div class="lbl">DRESS_05</div></div>
+      <div class="showcase-overlay"><span class="showcase-label">سفارش مشابه</span></div>
+    </div>
+    <div class="showcase-item reveal reveal-d2">
+      <img src="/images/IMG_7351.jpg" alt="melifa" class="showcase-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="showcase-placeholder" style="display:none"><div class="icon">⬡</div><div class="lbl">DRESS_06</div></div>
+      <div class="showcase-overlay"><span class="showcase-label">سفارش مشابه</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ CTA -->
+<section class="cta">
+  <div class="cta-ring"></div><div class="cta-ring"></div><div class="cta-ring"></div>
+  <div class="cta-label reveal">◈ BEGIN YOUR JOURNEY ◈</div>
+  <div class="cta-title reveal">آماده‌ای؟</div>
+  <p class="cta-sub reveal">SYSTEM STATUS: READY TO CONNECT</p>
+  <div class="cta-btns reveal">
+    <a href="/custom-order" class="btn-primary">⬡ سفارش لباس اختصاصی</a>
+    <a href="/contact"      class="btn-outline">تماس با ما →</a>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ FOOTER -->
+<footer>
+  <div class="footer-logo">Melifa</div>
+  <p>© ۱۴۰۴ — ملیفا کالکشن · شخصی‌دوزی لباس زنانه</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   THREE.JS SCENE — Galaxy + Wireframe 3D Objects
+═══════════════════════════════════════════════════════════ */
+(function(){
+  const canvas = document.getElementById('three-bg');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setClearColor(0x020008, 1);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 2000);
+  camera.position.set(0, 2, 22);
+
+  /* resize */
+  function onResize(){
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  onResize();
+  window.addEventListener('resize', onResize);
+
+  /* ── FOG ── */
+  scene.fog = new THREE.FogExp2(0x020008, 0.018);
+
+  /* ── GALAXY PARTICLES ── */
+  const GALAXY = 22000;
+  const galPos = new Float32Array(GALAXY*3);
+  const galCol = new Float32Array(GALAXY*3);
+
+  for(let i=0;i<GALAXY;i++){
+    const i3 = i*3;
+    const radius = Math.random()*60+2;
+    const arms   = 3;
+    const arm    = (i%arms)/arms * Math.PI*2;
+    const spin   = radius * 0.4;
+    const angle  = arm + spin + (Math.random()-.5)*.6;
+    const spread = Math.pow(Math.random(),2)*3;
+
+    galPos[i3]   = Math.cos(angle)*radius + (Math.random()-.5)*spread;
+    galPos[i3+1] = (Math.random()-.5)*spread*.5;
+    galPos[i3+2] = Math.sin(angle)*radius + (Math.random()-.5)*spread;
+
+    /* color gradient: inner cyan → outer violet/pink */
+    const t = radius/60;
+    if(t<.3){
+      galCol[i3]=0;galCol[i3+1]=1;galCol[i3+2]=1;        // cyan
+    }else if(t<.6){
+      galCol[i3]=.48;galCol[i3+1]=.18;galCol[i3+2]=1;    // violet
+    }else{
+      galCol[i3]=1;galCol[i3+1]=0;galCol[i3+2]=.5;       // pink
+    }
+  }
+
+  const galGeo = new THREE.BufferGeometry();
+  galGeo.setAttribute('position', new THREE.BufferAttribute(galPos,3));
+  galGeo.setAttribute('color',    new THREE.BufferAttribute(galCol,3));
+  const galMat = new THREE.PointsMaterial({
+    size:.18, sizeAttenuation:true, vertexColors:true,
+    transparent:true, opacity:.85, blending:THREE.AdditiveBlending, depthWrite:false,
+  });
+  const galaxy = new THREE.Points(galGeo, galMat);
+  scene.add(galaxy);
+
+  /* ── TORUS KNOT (central wireframe) ── */
+  const tkGeo = new THREE.TorusKnotGeometry(4.5, 1.2, 160, 18, 2, 3);
+  const tkMat = new THREE.MeshBasicMaterial({ color:0x00FFFF, wireframe:true, transparent:true, opacity:.35 });
+  const torusKnot = new THREE.Mesh(tkGeo, tkMat);
+  torusKnot.position.set(0,0,-8);
+  scene.add(torusKnot);
+
+  /* glow duplicate — additive blending */
+  const tkGlow = new THREE.Mesh(tkGeo, new THREE.MeshBasicMaterial({
+    color:0x4400FF, wireframe:true, transparent:true, opacity:.15, blending:THREE.AdditiveBlending, depthWrite:false,
+  }));
+  tkGlow.position.copy(torusKnot.position);
+  tkGlow.scale.setScalar(1.02);
+  scene.add(tkGlow);
+
+  /* ── FLOATING ICOSAHEDRA ── */
+  const icoPositions = [
+    [-14, 4, -12],[12, -3, -10],[8, 7, 5],[-10, -5, 3],[0, 8, -20],[-5, -8, -15],[16,2,-18]
+  ];
+  const icoColors = [0x00FFFF, 0x7B2FFF, 0xFF0080, 0x00FF88, 0xFFB800, 0x4488FF, 0x00FFFF];
+  const icos = icoPositions.map((pos,i)=>{
+    const s = .6+Math.random()*.9;
+    const geo = new THREE.IcosahedronGeometry(s, i%2===0?1:0);
+    const mat = new THREE.MeshBasicMaterial({
+      color:icoColors[i%icoColors.length], wireframe:true,
+      transparent:true, opacity:.5+Math.random()*.3,
+    });
+    const m = new THREE.Mesh(geo,mat);
+    m.position.set(...pos);
+    m.userData = {
+      rotX:(Math.random()-.5)*.015,
+      rotY:(Math.random()-.5)*.012,
+      floatSpeed:.4+Math.random()*.5,
+      floatOffset:Math.random()*Math.PI*2,
+      baseY:pos[1],
+    };
+    scene.add(m);
+    return m;
+  });
+
+  /* ── ENERGY RINGS ── */
+  [
+    {r:18, tube:.05, col:0x00FFFF, opa:.15, y:0},
+    {r:12, tube:.04, col:0x7B2FFF, opa:.2,  y:2},
+    {r:28, tube:.03, col:0xFF0080, opa:.1,  y:-3},
+  ].forEach(cfg=>{
+    const geo = new THREE.TorusGeometry(cfg.r, cfg.tube, 4, 80);
+    const mat = new THREE.MeshBasicMaterial({color:cfg.col, transparent:true, opacity:cfg.opa});
+    const ring = new THREE.Mesh(geo,mat);
+    ring.rotation.x = Math.PI/2;
+    ring.position.y = cfg.y;
+    ring.userData.rotSpeed = .001+Math.random()*.001;
+    scene.add(ring);
+    icos.push(ring); // reuse update loop
+  });
+
+  /* ── GRID PLANE ── */
+  const grid = new THREE.GridHelper(120, 40, 0x003355, 0x001122);
+  grid.position.y = -10;
+  grid.material.transparent = true;
+  grid.material.opacity = .4;
+  scene.add(grid);
+
+  /* ── AMBIENT + POINT LIGHTS ── */
+  scene.add(new THREE.AmbientLight(0x110022, 1));
+  const ptCyan   = new THREE.PointLight(0x00FFFF, 2, 30);
+  const ptViolet = new THREE.PointLight(0x7B2FFF, 2, 30);
+  ptCyan.position.set(8,4,0);
+  ptViolet.position.set(-8,-4,-12);
+  scene.add(ptCyan, ptViolet);
+
+  /* ── MOUSE ── */
+  const mouse = {x:0,y:0};
+  const targetCam = {x:0,y:2};
+  document.addEventListener('mousemove',e=>{
+    mouse.x = (e.clientX/innerWidth - .5) * 2;
+    mouse.y = (e.clientY/innerHeight - .5) * 2;
+  });
+
+  /* ── SCROLL ── */
+  let scrollY = 0;
+  window.addEventListener('scroll',()=>{ scrollY = window.scrollY; });
+
+  /* ── HUD TIME ── */
+  const hudTime = document.getElementById('hud-time');
+  function updateTime(){
+    const d=new Date();
+    hudTime.textContent=d.toTimeString().slice(0,8);
+  }
+  setInterval(updateTime,1000); updateTime();
+
+  /* ── ANIMATION LOOP ── */
+  let frame=0, lastT=performance.now(), fps=60;
+  function animate(now){
+    requestAnimationFrame(animate);
+    const dt = (now-lastT)/1000; lastT=now;
+    fps = .9*fps + .1*(1/Math.max(dt,.001));
+    document.getElementById('hud-fps').textContent = 'FPS: '+Math.round(fps);
+    frame++;
+    const t = now/1000;
+
+    /* galaxy slow rotation */
+    galaxy.rotation.y = t * .04;
+
+    /* torus knot rotation */
+    torusKnot.rotation.x = t*.12;
+    torusKnot.rotation.y = t*.08;
+    tkGlow.rotation.copy(torusKnot.rotation);
+
+    /* icosahedra + rings */
+    icos.forEach(obj=>{
+      if(obj.userData.rotX!==undefined){
+        obj.rotation.x += obj.userData.rotX;
+        obj.rotation.y += obj.userData.rotY;
+        obj.position.y = obj.userData.baseY + Math.sin(t*obj.userData.floatSpeed+obj.userData.floatOffset)*1.2;
+      } else if(obj.userData.rotSpeed){
+        obj.rotation.z += obj.userData.rotSpeed;
+      }
+    });
+
+    /* camera parallax + scroll */
+    targetCam.x += (mouse.x * 2.5 - targetCam.x) * .04;
+    targetCam.y += (-mouse.y * 1.5 + 2 - targetCam.y) * .04;
+
+    camera.position.x = targetCam.x;
+    camera.position.y = targetCam.y;
+    camera.position.z = 22 - scrollY * .008;
+    camera.lookAt(0, 0, -8);
+
+    /* pulsing lights */
+    ptCyan.intensity   = 2 + Math.sin(t*1.5) * .8;
+    ptViolet.intensity = 2 + Math.cos(t*1.2) * .8;
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   2D CANVAS — glowing particles + connections
+═══════════════════════════════════════════════════════════ */
+(function(){
+  const cv  = document.getElementById('p2d');
+  const ctx = cv.getContext('2d');
+  const COLS = ['#00FFFF','#7B2FFF','#FF0080','#00FF88','#4488FF','#FFB800'];
+
+  function resize(){
+    cv.width  = innerWidth;
+    cv.height = innerHeight;
+  }
+  resize();
+  window.addEventListener('resize',resize);
+
+  function mkP(){
+    return {
+      x:Math.random()*cv.width, y:Math.random()*cv.height,
+      vx:(Math.random()-.5)*.4, vy:(Math.random()-.5)*.4,
+      r:.6+Math.random()*1.8,
+      col:COLS[Math.floor(Math.random()*COLS.length)],
+      phase:Math.random()*Math.PI*2,
+      speed:.5+Math.random()*1.2,
+    };
+  }
+  const pts = Array.from({length:160},mkP);
+  const mx={x:-999,y:-999};
+  document.addEventListener('mousemove',e=>{ mx.x=e.clientX; mx.y=e.clientY; });
+
+  /* matrix drops */
+  const CHARS='01アイウBCDEF↑↓←→◈⬡';
+  const drops = Array.from({length:50},()=>({
+    x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+    sp:.3+Math.random()*.9,
+    op:Math.random()*.25+.05,
+    ch:CHARS[Math.floor(Math.random()*CHARS.length)],
+    t:0,
+  }));
+
+  let last=performance.now();
+  function frame(now){
+    requestAnimationFrame(frame);
+    const dt=Math.min((now-last)/16,3); last=now;
+    const W=cv.width, H=cv.height;
+    ctx.clearRect(0,0,W,H);
+
+    /* drops */
+    drops.forEach(d=>{
+      d.t+=dt;
+      if(d.t>30){ d.t=0; d.ch=CHARS[Math.floor(Math.random()*CHARS.length)]; }
+      d.y+=d.sp*dt;
+      if(d.y>H){ d.y=-20; d.x=Math.random()*W; }
+      ctx.font='11px monospace';
+      ctx.fillStyle=`rgba(0,255,136,${d.op})`;
+      ctx.fillText(d.ch,d.x,d.y);
+    });
+
+    /* particles */
+    pts.forEach((p,i)=>{
+      p.phase+=.018*p.speed*dt;
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+
+      const dx=p.x-mx.x, dy=p.y-mx.y, d=Math.sqrt(dx*dx+dy*dy);
+      if(d<130){
+        const f=((130-d)/130)*.7;
+        p.vx+=(dx/d)*f*.1; p.vy+=(dy/d)*f*.1;
+      }
+      p.vx*=.97; p.vy*=.97;
+
+      /* connections */
+      for(let j=i+1;j<Math.min(i+7,pts.length);j++){
+        const q=pts[j];
+        const dx2=p.x-q.x,dy2=p.y-q.y,d2=Math.sqrt(dx2*dx2+dy2*dy2);
+        if(d2<90){
+          const a=((1-d2/90)*.4*255)|0;
+          ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y);
+          ctx.strokeStyle=p.col+(a.toString(16).padStart(2,'0'));
+          ctx.lineWidth=.5; ctx.stroke();
+        }
+      }
+
+      /* glow dot */
+      const alpha=(.3+Math.sin(p.phase)*.25);
+      const pr=p.r+Math.sin(p.phase)*.5;
+      const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,pr*4);
+      g.addColorStop(0,p.col+'FF');
+      g.addColorStop(.5,p.col+'44');
+      g.addColorStop(1,p.col+'00');
+      ctx.globalAlpha=alpha;
+      ctx.beginPath(); ctx.arc(p.x,p.y,pr*4,0,Math.PI*2);
+      ctx.fillStyle=g; ctx.fill();
+      ctx.globalAlpha=1;
+    });
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLL REVEAL
+═══════════════════════════════════════════════════════════ */
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
+},{ threshold:.15 });
+revealEls.forEach(el=>io.observe(el));
+
+/* ═══════════════════════════════════════════════════════════
+   CARD TILT
+═══════════════════════════════════════════════════════════ */
+function tilt(e,el){
+  const r=el.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const rx=((e.clientY-cy)/r.height)*12;
+  const ry=-((e.clientX-cx)/r.width)*12;
+  el.style.transform=`perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.04)`;
+  el.style.transition='transform .08s ease';
+}
+function untilt(el){
+  el.style.transform='perspective(700px) rotateX(0) rotateY(0) scale(1)';
+  el.style.transition='transform .4s ease';
+}
+</script>
+</body>
+</html>

@@ -1,173 +1,142 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
+
+const SUBJECTS = ['سوال درباره محصول', 'مشاوره پوست', 'ارسال سفارش', 'همکاری', 'سایر']
 
 export default function ContactPage() {
-  const [submitted, setSubmitted] = useState(false)
-  const [form, setForm] = useState({ name: '', phone: '', message: '' })
+  const [form, setForm] = useState({ name: '', phone: '', email: '', subject: '', message: '' })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState(false)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
-  }
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setSubmitted(true)
+    setLoading(true); setError('')
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+      const data = await res.json()
+      if (!res.ok) { setError(data.error ?? 'خطایی رخ داد.'); return }
+      setSent(true)
+    } catch { setError('خطا در ارسال. اتصال اینترنت را بررسی کنید.') }
+    finally { setLoading(false) }
   }
+
+  if (sent) return (
+    <div className="min-h-screen bg-[#0F0E0D] flex items-center justify-center px-6 pt-20">
+      <div className="text-center max-w-md">
+        <div className="w-16 h-16 border border-[#C9A84C]/40 flex items-center justify-center mx-auto mb-8">
+          <span className="text-[#C9A84C] text-2xl">✓</span>
+        </div>
+        <h2 className="text-white text-2xl font-light mb-4">پیام شما دریافت شد</h2>
+        <p className="text-white/40 text-sm leading-loose mb-8">
+          ظرف ۲۴ ساعت با شماره {form.phone} پاسخ می‌دهیم.
+        </p>
+        <Link href="/" className="btn-gold">بازگشت به صفحه اصلی</Link>
+      </div>
+    </div>
+  )
 
   return (
-    <div className="min-h-screen pt-24">
-      {/* Hero */}
-      <div className="relative bg-gradient-to-br from-gray-950 via-gray-900 to-green-950 py-20 px-4 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(143,186,106,0.1),transparent)]" />
-        <div className="relative z-10">
-          <h1 className="text-4xl md:text-6xl font-black text-white mb-4">تماس با ما</h1>
-          <p className="text-gray-300 text-lg max-w-xl mx-auto">
-            همیشه اینجاییم. هر سوال، هر پیشنهاد، هر رویا — با ما در میان بگذار.
-          </p>
-        </div>
-      </div>
+    <>
+      <section className="bg-[#0F0E0D] pt-36 pb-20 text-center px-6">
+        <span className="text-[#C9A84C] text-[9px] tracking-[0.7em] uppercase serif block mb-6">melifa · تماس</span>
+        <h1 className="text-white mb-4" style={{ fontSize: 'clamp(2.5rem,8vw,5rem)', fontWeight: 200 }}>
+          تماس با ما
+        </h1>
+        <p className="text-white/40 text-sm max-w-md mx-auto leading-loose">
+          در هر مرحله از خرید و مراقبت از پوستتان در کنار شما هستیم
+        </p>
+      </section>
 
-      <section className="section-padding bg-white">
-        <div className="max-w-5xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-            {/* Contact Form */}
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 mb-8">پیام بفرست</h2>
+      <section className="bg-[#FAF7F2] py-16 md:py-24">
+        <div className="max-w-6xl mx-auto px-6 md:px-12 grid md:grid-cols-2 gap-16">
 
-              {submitted ? (
-                <div className="bg-[#f8fdf5] border border-pistachio/30 rounded-3xl p-10 text-center">
-                  <div className="text-5xl mb-4">💌</div>
-                  <h3 className="text-2xl font-black text-gray-900 mb-3">پیام شما دریافت شد!</h3>
-                  <p className="text-gray-600 leading-relaxed">
-                    در اسرع وقت با شما تماس می‌گیریم. ممنون از اعتماد شما.
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">
-                      نام و نام خانوادگی *
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      required
-                      value={form.name}
-                      onChange={handleChange}
-                      className="w-full border-2 border-gray-200 focus:border-pistachio rounded-xl px-4 py-3 outline-none transition-colors text-right"
-                      placeholder="نام شما"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">
-                      شماره تماس *
-                    </label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      required
-                      value={form.phone}
-                      onChange={handleChange}
-                      className="w-full border-2 border-gray-200 focus:border-pistachio rounded-xl px-4 py-3 outline-none transition-colors"
-                      placeholder="۰۹۱۲..."
-                      dir="ltr"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">پیام *</label>
-                    <textarea
-                      name="message"
-                      required
-                      value={form.message}
-                      onChange={handleChange}
-                      rows={5}
-                      className="w-full border-2 border-gray-200 focus:border-pistachio rounded-xl px-4 py-3 outline-none transition-colors text-right resize-none"
-                      placeholder="پیام یا سوال خود را بنویسید..."
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full bg-pistachio hover:bg-pistachio-dark text-white font-black text-lg py-4 rounded-2xl transition-all duration-300 hover:shadow-xl"
-                  >
-                    ارسال پیام ✓
-                  </button>
-                </form>
-              )}
-            </div>
-
-            {/* Contact methods */}
+          {/* Contact info */}
+          <div>
+            <h2 className="text-xl font-light text-[#0F0E0D] mb-8">ارتباط سریع</h2>
             <div className="space-y-6">
-              <h2 className="text-2xl font-black text-gray-900 mb-8">راه‌های ارتباطی</h2>
-
-              {/* Instagram card */}
-              {/* TODO: Replace #instagram with real Instagram URL */}
-              <a
-                href="#instagram"
-                className="group flex items-center gap-5 p-6 rounded-2xl border-2 border-gray-100 hover:border-pink-300 hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 transition-all duration-300 card-hover"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="font-black text-gray-900 text-lg">اینستاگرام</h3>
-                  <p className="text-gray-500 text-sm">آدرس اینستاگرام: placeholder</p>
-                  <p className="text-pink-600 text-sm font-medium mt-1">ارسال پیام مستقیم ←</p>
-                </div>
-              </a>
-
-              {/* Telegram card */}
-              {/* TODO: Replace #telegram with real Telegram URL */}
-              <a
-                href="#telegram"
-                className="group flex items-center gap-5 p-6 rounded-2xl border-2 border-gray-100 hover:border-blue-300 hover:bg-blue-50 transition-all duration-300 card-hover"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-blue-500 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="font-black text-gray-900 text-lg">تلگرام</h3>
-                  <p className="text-gray-500 text-sm">تلگرام: placeholder</p>
-                  <p className="text-blue-500 text-sm font-medium mt-1">ارسال پیام مستقیم ←</p>
-                </div>
-              </a>
-
-              {/* Phone callback */}
-              <div className="flex items-center gap-5 p-6 rounded-2xl border-2 border-gray-100 bg-[#f8fdf5]">
-                <div className="w-14 h-14 rounded-2xl bg-pistachio/20 flex items-center justify-center flex-shrink-0">
-                  <span className="text-2xl">📞</span>
-                </div>
-                <div>
-                  <h3 className="font-black text-gray-900 text-lg">درخواست تماس</h3>
-                  <p className="text-gray-500 text-sm">شماره خود را از طریق فرم ارسال کنید</p>
-                  <p className="text-pistachio text-sm font-medium mt-1">
-                    کارشناسان ما با شما تماس می‌گیرند
-                  </p>
-                </div>
-              </div>
-
-              {/* Hours */}
-              <div className="bg-gray-50 rounded-2xl p-6">
-                <h3 className="font-black text-gray-900 mb-3">ساعت پاسخگویی</h3>
-                <div className="space-y-2 text-sm text-gray-600">
-                  <div className="flex justify-between">
-                    <span>شنبه تا پنجشنبه</span>
-                    <span className="text-pistachio font-bold">۹ صبح تا ۱۰ شب</span>
+              {[
+                { icon: '📱', title: 'واتساپ', val: '@melifa.cosmetics', desc: 'پاسخ در کمتر از ۲ ساعت', href: 'https://wa.me/989123456789' },
+                { icon: '✈️', title: 'تلگرام', val: '@melifa_official', desc: 'ارسال تصویر و فایل', href: 'https://t.me/melifa_official' },
+                { icon: '📷', title: 'اینستاگرام', val: '@melifa.cosmetics', desc: 'محصولات و سبک زندگی', href: '#' },
+                { icon: '🕐', title: 'ساعات پاسخگویی', val: '۹ صبح تا ۱۰ شب', desc: 'هفت روز هفته', href: undefined },
+              ].map(ch => (
+                <div key={ch.title} className="flex gap-4 items-start">
+                  <div className="w-10 h-10 border border-[#C9A84C]/20 flex items-center justify-center text-lg flex-shrink-0">
+                    {ch.icon}
                   </div>
-                  <div className="flex justify-between">
-                    <span>جمعه</span>
-                    <span className="text-pistachio font-bold">۱۱ صبح تا ۸ شب</span>
+                  <div>
+                    <p className="text-[#0F0E0D] text-sm font-medium">{ch.title}</p>
+                    {ch.href ? (
+                      <a href={ch.href} className="text-[#C9A84C] text-xs hover:underline" target="_blank" rel="noopener noreferrer">{ch.val}</a>
+                    ) : (
+                      <p className="text-[#C9A84C] text-xs">{ch.val}</p>
+                    )}
+                    <p className="text-[#0F0E0D]/40 text-xs">{ch.desc}</p>
                   </div>
                 </div>
-              </div>
+              ))}
             </div>
+
+            <div className="mt-10 p-5 bg-[#0F0E0D]">
+              <p className="text-[#C9A84C] text-[10px] tracking-[0.3em] uppercase mb-3">مشاوره تخصصی پوست</p>
+              <p className="text-white/60 text-xs leading-loose mb-4">
+                برای مشاوره پوست و انتخاب محصول، فرم مشاوره رایگان ما را پر کنید
+              </p>
+              <Link href="/consultation" className="btn-gold inline-block text-center">
+                مشاوره رایگان
+              </Link>
+            </div>
+          </div>
+
+          {/* Form */}
+          <div>
+            <h2 className="text-xl font-light text-[#0F0E0D] mb-8">ارسال پیام</h2>
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] tracking-[0.25em] uppercase text-[#0F0E0D]/50 mb-2">نام *</label>
+                  <input type="text" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required placeholder="سارا کریمی"
+                    className="w-full bg-white border border-[#C9A84C]/20 px-4 py-3 text-sm text-[#0F0E0D] placeholder-[#0F0E0D]/20 focus:outline-none focus:border-[#C9A84C] transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-[10px] tracking-[0.25em] uppercase text-[#0F0E0D]/50 mb-2">تلفن *</label>
+                  <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} required placeholder="۰۹۱۲..." dir="ltr"
+                    className="w-full bg-white border border-[#C9A84C]/20 px-4 py-3 text-sm text-[#0F0E0D] placeholder-[#0F0E0D]/20 focus:outline-none focus:border-[#C9A84C] transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[10px] tracking-[0.25em] uppercase text-[#0F0E0D]/50 mb-2">ایمیل <span className="normal-case">(اختیاری)</span></label>
+                <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" dir="ltr"
+                  className="w-full bg-white border border-[#C9A84C]/20 px-4 py-3 text-sm text-[#0F0E0D] placeholder-[#0F0E0D]/20 focus:outline-none focus:border-[#C9A84C] transition-colors" />
+              </div>
+              <div>
+                <label className="block text-[10px] tracking-[0.25em] uppercase text-[#0F0E0D]/50 mb-2">موضوع *</label>
+                <select value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} required
+                  className="w-full bg-white border border-[#C9A84C]/20 px-4 py-3 text-sm text-[#0F0E0D] focus:outline-none focus:border-[#C9A84C] transition-colors">
+                  <option value="">انتخاب موضوع...</option>
+                  {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] tracking-[0.25em] uppercase text-[#0F0E0D]/50 mb-2">پیام *</label>
+                <textarea value={form.message} onChange={e => setForm(p => ({ ...p, message: e.target.value }))} required rows={5} placeholder="پیام خود را بنویسید..."
+                  className="w-full bg-white border border-[#C9A84C]/20 px-4 py-3 text-sm text-[#0F0E0D] placeholder-[#0F0E0D]/20 focus:outline-none focus:border-[#C9A84C] transition-colors resize-none" />
+              </div>
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 text-xs px-4 py-3">{error}</div>}
+              <button type="submit" disabled={loading} className="btn-gold w-full disabled:opacity-60">
+                {loading ? 'در حال ارسال...' : 'ارسال پیام'}
+              </button>
+            </form>
           </div>
         </div>
       </section>
-    </div>
+    </>
   )
 }

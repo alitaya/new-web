@@ -1,72 +1,153 @@
-'use client'
-
-import { useState } from 'react'
-import { products } from '@/data/products'
+import { Suspense } from 'react'
+import { prisma } from '@/lib/prisma'
+import { ProductQuerySchema } from '@/lib/validations/product'
 import ProductCard from '@/components/ProductCard'
-import SectionTitle from '@/components/SectionTitle'
+import ProductSearch from '@/components/ProductSearch'
+import ProductPagination from '@/components/ProductPagination'
+import Link from 'next/link'
 
-type Category = 'همه' | 'مجلسی' | 'شب' | 'فانتزی' | 'سفارشی‌دوزی'
+interface PageProps {
+  searchParams: { [key: string]: string | string[] | undefined }
+}
 
-const categories: Category[] = ['همه', 'مجلسی', 'شب', 'فانتزی', 'سفارشی‌دوزی']
+async function getProducts(searchParams: PageProps['searchParams']) {
+  const parsed = ProductQuerySchema.safeParse(searchParams)
+  const query = parsed.success ? parsed.data : { page: 1, limit: 12, sort: 'newest' as const, category: undefined, search: undefined, featured: false }
+  const { category, search, page, limit } = query
 
-export default function CollectionsPage() {
-  const [activeCategory, setActiveCategory] = useState<Category>('همه')
+  const where = {
+    isActive: true,
+    ...(category ? { category: { slug: category } } : {}),
+    ...(search ? {
+      OR: [
+        { name: { contains: search, mode: 'insensitive' as const } },
+        { subtitle: { contains: search, mode: 'insensitive' as const } },
+        { description: { contains: search, mode: 'insensitive' as const } },
+        { tags: { some: { tag: { contains: search, mode: 'insensitive' as const } } } },
+      ],
+    } : {}),
+  }
 
-  const filtered =
-    activeCategory === 'همه'
-      ? products
-      : products.filter((p) => p.category === activeCategory)
+  const [products, total] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        category: { select: { name: true, slug: true } },
+        variants: {
+          where: { isDefault: true },
+          take: 1,
+          select: { price: true, comparePrice: true, gradient: true, stock: true },
+        },
+      },
+    }),
+    prisma.product.count({ where }),
+  ])
+
+  return { products, total, page, limit, totalPages: Math.ceil(total / limit) }
+}
+
+async function getCategories() {
+  return prisma.category.findMany({ orderBy: { order: 'asc' } })
+}
+
+export const dynamic = 'force-dynamic'
+
+export default async function CollectionsPage({ searchParams }: PageProps) {
+  const [{ products, total, page, totalPages }, categories] = await Promise.all([
+    getProducts(searchParams),
+    getCategories(),
+  ])
+
+  const activeCategory = (searchParams.category as string) ?? ''
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-24">
-      {/* Hero */}
-      <div className="relative bg-gradient-to-br from-gray-900 to-green-950 py-20 px-4 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(143,186,106,0.1),transparent_70%)]" />
-        <div className="relative z-10">
-          <h1 className="text-4xl md:text-6xl font-black text-white mb-4">کالکشن‌ها</h1>
-          <p className="text-gray-300 text-lg max-w-xl mx-auto">
-            مجموعه‌ای از طراحی‌های اختصاصی آتلیه melifa_collection
-          </p>
-          <div className="mt-4 inline-block bg-pistachio/10 border border-pistachio/30 text-pistachio text-sm px-5 py-2 rounded-full">
-            قیمت پس از مشاوره و انتخاب جزئیات اعلام می‌شود.
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#FAF7F2]">
+      {/* Header */}
+      <section className="bg-[#0F0E0D] pt-36 pb-20 text-center px-6">
+        <span className="text-[#C9A84C] text-[9px] tracking-[0.7em] uppercase serif block mb-6">
+          melifa · کالکشن
+        </span>
+        <h1 className="text-white" style={{ fontSize: 'clamp(2.5rem, 8vw, 6rem)', fontWeight: 200 }}>
+          محصولات ما
+        </h1>
+        <p className="text-white/30 text-xs tracking-widest mt-4">
+          انتخاب‌شده با دقت، ساخته‌شده با عشق
+        </p>
+      </section>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-16">
-        {/* Filter tabs */}
-        <div className="flex flex-wrap gap-3 mb-12 justify-center">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-6 py-2.5 rounded-full font-bold text-sm transition-all duration-300 ${
-                activeCategory === cat
-                  ? 'bg-pistachio text-white shadow-lg shadow-pistachio/30 scale-105'
-                  : 'bg-white text-gray-700 hover:bg-pistachio/10 hover:text-pistachio border border-gray-200'
+      <div className="max-w-7xl mx-auto px-6 md:px-12 pt-14 pb-24">
+        {/* Filters */}
+        <div className="flex flex-col md:flex-row gap-4 mb-10">
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/collections"
+              className={`text-[10px] tracking-[0.25em] uppercase px-4 py-2.5 border transition-colors ${
+                !activeCategory
+                  ? 'bg-[#C9A84C] text-white border-[#C9A84C]'
+                  : 'border-[#C9A84C]/20 text-[#0F0E0D]/50 hover:border-[#C9A84C] hover:text-[#C9A84C]'
               }`}
             >
-              {cat}
-              {activeCategory === cat && (
-                <span className="mr-2 text-white/80">({filtered.length})</span>
-              )}
-            </button>
-          ))}
+              همه
+            </Link>
+            {categories.map(cat => (
+              <Link
+                key={cat.slug}
+                href={`/collections?category=${cat.slug}`}
+                className={`text-[10px] tracking-[0.25em] uppercase px-4 py-2.5 border transition-colors ${
+                  activeCategory === cat.slug
+                    ? 'bg-[#C9A84C] text-white border-[#C9A84C]'
+                    : 'border-[#C9A84C]/20 text-[#0F0E0D]/50 hover:border-[#C9A84C] hover:text-[#C9A84C]'
+                }`}
+              >
+                {cat.name}
+              </Link>
+            ))}
+          </div>
+
+          <div className="md:mr-auto w-full md:w-72">
+            <Suspense>
+              <ProductSearch />
+            </Suspense>
+          </div>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-          {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <p className="text-[#0F0E0D]/30 text-xs mb-10">
+          {total.toLocaleString('fa-IR')} محصول یافت شد
+        </p>
 
-        {filtered.length === 0 && (
-          <div className="text-center py-20 text-gray-500">
-            <p className="text-6xl mb-4">🪡</p>
-            <p className="text-xl font-bold">محصولی در این دسته‌بندی یافت نشد</p>
+        {products.length === 0 ? (
+          <div className="text-center py-32">
+            <p className="text-[#0F0E0D]/30 text-sm mb-4">محصولی یافت نشد</p>
+            <Link href="/collections" className="text-[#C9A84C] text-xs tracking-[0.2em] underline underline-offset-4">
+              نمایش همه محصولات
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12">
+            {products.map(product => {
+              const variant = product.variants[0]
+              return (
+                <ProductCard
+                  key={product.id}
+                  slug={product.slug}
+                  name={product.name}
+                  subtitle={product.subtitle ?? ''}
+                  price={variant?.price ?? 0}
+                  comparePrice={variant?.comparePrice}
+                  gradient={variant?.gradient ?? '135deg, #c9a84c, #8b6914'}
+                  category={product.category.name}
+                />
+              )
+            })}
           </div>
         )}
+
+        <Suspense>
+          <ProductPagination page={page} totalPages={totalPages} />
+        </Suspense>
       </div>
     </div>
   )
