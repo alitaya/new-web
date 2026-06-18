@@ -1,71 +1,37 @@
 import { Suspense } from 'react'
-import { prisma } from '@/lib/prisma'
-import { ProductQuerySchema } from '@/lib/validations/product'
+import Link from 'next/link'
 import ProductCard from '@/components/ProductCard'
 import ProductSearch from '@/components/ProductSearch'
 import ProductPagination from '@/components/ProductPagination'
-import Link from 'next/link'
+import { products } from '@/data/products'
+import { categories, getCategorySlug } from '@/data/categories'
 
 interface PageProps {
   searchParams: { [key: string]: string | string[] | undefined }
 }
 
-async function getProducts(searchParams: PageProps['searchParams']) {
-  const parsed = ProductQuerySchema.safeParse(searchParams)
-  const query = parsed.success ? parsed.data : { page: 1, limit: 12, sort: 'newest' as const, category: undefined, search: undefined, featured: false }
-  const { category, search, page, limit } = query
+const LIMIT = 12
 
-  const where = {
-    isActive: true,
-    ...(category ? { category: { slug: category } } : {}),
-    ...(search ? {
-      OR: [
-        { name: { contains: search, mode: 'insensitive' as const } },
-        { subtitle: { contains: search, mode: 'insensitive' as const } },
-        { description: { contains: search, mode: 'insensitive' as const } },
-        { tags: { some: { tag: { contains: search, mode: 'insensitive' as const } } } },
-      ],
-    } : {}),
-  }
-
-  const [products, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * limit,
-      take: limit,
-      include: {
-        category: { select: { name: true, slug: true } },
-        variants: {
-          where: { isDefault: true },
-          take: 1,
-          select: { price: true, comparePrice: true, gradient: true, stock: true },
-        },
-      },
-    }),
-    prisma.product.count({ where }),
-  ])
-
-  return { products, total, page, limit, totalPages: Math.ceil(total / limit) }
-}
-
-async function getCategories() {
-  return prisma.category.findMany({ orderBy: { order: 'asc' } })
-}
-
-export const dynamic = 'force-dynamic'
-
-export default async function CollectionsPage({ searchParams }: PageProps) {
-  const [{ products, total, page, totalPages }, categories] = await Promise.all([
-    getProducts(searchParams),
-    getCategories(),
-  ])
-
+export default function CollectionsPage({ searchParams }: PageProps) {
   const activeCategory = (searchParams.category as string) ?? ''
+  const search = ((searchParams.search as string) ?? '').toLowerCase()
+  const page = Math.max(1, Number(searchParams.page ?? 1))
+
+  let filtered = products.filter(p => {
+    const matchCategory = !activeCategory || getCategorySlug(p.category) === activeCategory
+    const matchSearch = !search ||
+      p.name.toLowerCase().includes(search) ||
+      p.subtitle.toLowerCase().includes(search) ||
+      p.description.toLowerCase().includes(search)
+    return matchCategory && matchSearch
+  })
+
+  const total = filtered.length
+  const totalPages = Math.ceil(total / LIMIT)
+  const paginated = filtered.slice((page - 1) * LIMIT, page * LIMIT)
 
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
-      {/* Header */}
       <section className="bg-[#0F0E0D] pt-36 pb-20 text-center px-6">
         <span className="text-[#C9A84C] text-[9px] tracking-[0.7em] uppercase serif block mb-6">
           melifa · کالکشن
@@ -79,7 +45,6 @@ export default async function CollectionsPage({ searchParams }: PageProps) {
       </section>
 
       <div className="max-w-7xl mx-auto px-6 md:px-12 pt-14 pb-24">
-        {/* Filters */}
         <div className="flex flex-col md:flex-row gap-4 mb-10">
           <div className="flex flex-wrap gap-2">
             <Link
@@ -118,7 +83,7 @@ export default async function CollectionsPage({ searchParams }: PageProps) {
           {total.toLocaleString('fa-IR')} محصول یافت شد
         </p>
 
-        {products.length === 0 ? (
+        {paginated.length === 0 ? (
           <div className="text-center py-32">
             <p className="text-[#0F0E0D]/30 text-sm mb-4">محصولی یافت نشد</p>
             <Link href="/collections" className="text-[#C9A84C] text-xs tracking-[0.2em] underline underline-offset-4">
@@ -127,21 +92,18 @@ export default async function CollectionsPage({ searchParams }: PageProps) {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12">
-            {products.map(product => {
-              const variant = product.variants[0]
-              return (
-                <ProductCard
-                  key={product.id}
-                  slug={product.slug}
-                  name={product.name}
-                  subtitle={product.subtitle ?? ''}
-                  price={variant?.price ?? 0}
-                  comparePrice={variant?.comparePrice}
-                  gradient={variant?.gradient ?? '135deg, #c9a84c, #8b6914'}
-                  category={product.category.name}
-                />
-              )
-            })}
+            {paginated.map(product => (
+              <ProductCard
+                key={product.id}
+                slug={product.slug}
+                name={product.name}
+                subtitle={product.subtitle}
+                price={product.price}
+                comparePrice={undefined}
+                gradient={product.gradient}
+                category={product.category}
+              />
+            ))}
           </div>
         )}
 

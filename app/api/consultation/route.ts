@@ -1,76 +1,25 @@
-export const dynamic = 'force-dynamic'
-
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
-import { ConsultationSchema } from '@/lib/validations/consultation'
-import { consultationLimit } from '@/lib/rateLimit'
-import { notifyConsultationRequest } from '@/lib/services/notification'
+import { z } from 'zod'
 
-function getIP(req: NextRequest) {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-    req.headers.get('x-real-ip') ??
-    '127.0.0.1'
-  )
-}
+const ConsultationSchema = z.object({
+  name: z.string().min(2),
+  phone: z.string().min(10),
+  skinType: z.string().optional(),
+  concern: z.string().optional(),
+  message: z.string().optional(),
+})
 
 export async function POST(req: NextRequest) {
-  const ip = getIP(req)
-  const limit = consultationLimit(ip)
-
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: 'تعداد درخواست‌های شما از حد مجاز تجاوز کرده. لطفاً یک ساعت دیگر امتحان کنید.' },
-      { status: 429 },
-    )
-  }
-
-  let body: unknown
   try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'داده‌های ارسالی نامعتبر است.' }, { status: 400 })
+    const body = await req.json()
+    const data = ConsultationSchema.parse(body)
+    // In a real deployment, send an email or save to a CMS here
+    console.log('Consultation request:', data)
+    return NextResponse.json({ success: true, message: 'درخواست مشاوره شما ثبت شد. به زودی با شما تماس می‌گیریم.' })
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      return NextResponse.json({ error: err.issues[0]?.message ?? 'خطای اعتبارسنجی' }, { status: 400 })
+    }
+    return NextResponse.json({ error: 'خطای سرور' }, { status: 500 })
   }
-
-  const parsed = ConsultationSchema.safeParse(body)
-  if (!parsed.success) {
-    const errors = parsed.error.flatten().fieldErrors
-    return NextResponse.json({ error: 'اطلاعات ناقص است.', fields: errors }, { status: 422 })
-  }
-
-  const data = parsed.data
-
-  const record = await prisma.consultationRequest.create({
-    data: {
-      name:             data.name,
-      phone:            data.phone,
-      whatsapp:         data.whatsapp,
-      telegram:         data.telegram,
-      preferredContact: data.preferredContact,
-      skinType:         data.skinType,
-      skinConcerns:     data.skinConcerns,
-      beautyGoals:      data.beautyGoals,
-      budget:           data.budget,
-      message:          data.message,
-      productSlug:      data.productSlug,
-      source:           data.source,
-      ipAddress:        ip,
-      userAgent:        req.headers.get('user-agent') ?? undefined,
-    },
-  })
-
-  // Fire-and-forget — don't fail the request if notification fails
-  notifyConsultationRequest({
-    name:            data.name,
-    phone:           data.phone,
-    skinType:        data.skinType,
-    skinConcerns:    data.skinConcerns,
-    preferredContact: data.preferredContact,
-    productSlug:     data.productSlug,
-  }).catch(console.error)
-
-  return NextResponse.json(
-    { success: true, id: record.id },
-    { status: 201 },
-  )
 }

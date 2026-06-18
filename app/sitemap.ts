@@ -1,39 +1,33 @@
 import type { MetadataRoute } from 'next'
-import { prisma } from '@/lib/prisma'
+import { products } from '@/data/products'
+import { blogPosts } from '@/data/blog'
 
-export const dynamic = 'force-dynamic'
+const BASE_URL = 'https://melifa.ir'
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXTAUTH_URL ?? 'https://melifa.ir'
+export default function sitemap(): MetadataRoute.Sitemap {
+  const productUrls = products.map(p => ({
+    url: `${BASE_URL}/collections/${p.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }))
 
-  const [products, posts] = await Promise.all([
-    prisma.product.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
-    prisma.blogPost.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true } }),
-  ])
+  const blogUrls = blogPosts.map(p => ({
+    url: `${BASE_URL}/blog/${p.slug}`,
+    lastModified: new Date(p.publishedAt),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  }))
 
-  const static_routes: MetadataRoute.Sitemap = [
-    { url: base,                   lastModified: new Date(), changeFrequency: 'weekly',  priority: 1.0 },
-    { url: `${base}/collections`,  lastModified: new Date(), changeFrequency: 'weekly',  priority: 0.9 },
-    { url: `${base}/blog`,         lastModified: new Date(), changeFrequency: 'weekly',  priority: 0.8 },
-    { url: `${base}/consultation`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${base}/about`,        lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${base}/contact`,      lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${base}/gallery`,      lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
+  return [
+    { url: BASE_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    { url: `${BASE_URL}/collections`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
+    { url: `${BASE_URL}/blog`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE_URL}/consultation`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE_URL}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${BASE_URL}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${BASE_URL}/faq`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
+    ...productUrls,
+    ...blogUrls,
   ]
-
-  const product_routes: MetadataRoute.Sitemap = products.map(p => ({
-    url:             `${base}/products/${p.slug}`,
-    lastModified:    p.updatedAt,
-    changeFrequency: 'weekly',
-    priority:        0.8,
-  }))
-
-  const blog_routes: MetadataRoute.Sitemap = posts.map(p => ({
-    url:             `${base}/blog/${p.slug}`,
-    lastModified:    p.updatedAt,
-    changeFrequency: 'monthly',
-    priority:        0.7,
-  }))
-
-  return [...static_routes, ...product_routes, ...blog_routes]
 }

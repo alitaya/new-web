@@ -1,22 +1,12 @@
-import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
+import { blogPosts } from '@/data/blog'
 
-export const dynamic = 'force-dynamic'
-
-export default async function BlogPage() {
-  const posts = await prisma.blogPost.findMany({
-    where: { isPublished: true },
-    orderBy: [{ isFeatured: 'desc' }, { publishedAt: 'desc' }],
-  })
-
-  const featured = posts.filter(p => p.isFeatured)
-  const rest = posts.filter(p => !p.isFeatured)
-
-  const categories = Array.from(new Set(posts.map(p => p.category)))
+export default function BlogPage() {
+  const featured = blogPosts.filter(p => p.isFeatured)
+  const rest = blogPosts.filter(p => !p.isFeatured)
 
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
-      {/* Hero */}
       <section className="bg-[#0F0E0D] pt-36 pb-20 text-center px-6">
         <span className="text-[#C9A84C] text-[9px] tracking-[0.7em] uppercase serif block mb-6">
           melifa · مجله زیبایی
@@ -30,8 +20,6 @@ export default async function BlogPage() {
       </section>
 
       <div className="max-w-7xl mx-auto px-6 md:px-12 py-16">
-
-        {/* Featured */}
         {featured.length > 0 && (
           <section className="mb-20">
             <p className="text-[#C9A84C] text-[10px] tracking-[0.4em] uppercase mb-8">مقالات ویژه</p>
@@ -40,7 +28,7 @@ export default async function BlogPage() {
                 <Link key={post.id} href={`/blog/${post.slug}`} className="group block">
                   <div
                     className="aspect-video relative overflow-hidden mb-5"
-                    style={{ background: `linear-gradient(${post.coverGradient})` }}
+                    style={{ background: post.coverGradient }}
                   >
                     <div className="absolute inset-0 flex items-center justify-center opacity-20">
                       <span className="text-white text-6xl serif font-light">M</span>
@@ -67,7 +55,6 @@ export default async function BlogPage() {
           </section>
         )}
 
-        {/* All posts */}
         {rest.length > 0 && (
           <section>
             <p className="text-[#C9A84C] text-[10px] tracking-[0.4em] uppercase mb-8">همه مقالات</p>
@@ -76,7 +63,7 @@ export default async function BlogPage() {
                 <Link key={post.id} href={`/blog/${post.slug}`} className="group flex gap-5 items-start">
                   <div
                     className="w-28 h-20 flex-shrink-0 relative overflow-hidden"
-                    style={{ background: `linear-gradient(${post.coverGradient})` }}
+                    style={{ background: post.coverGradient }}
                   >
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
                   </div>
@@ -96,15 +83,8 @@ export default async function BlogPage() {
             </div>
           </section>
         )}
-
-        {posts.length === 0 && (
-          <div className="text-center py-32">
-            <p className="text-[#0F0E0D]/30 text-sm">مقاله‌ای موجود نیست</p>
-          </div>
-        )}
       </div>
 
-      {/* CTA */}
       <section className="bg-[#0F0E0D] py-20 text-center px-6">
         <p className="text-white/40 text-sm mb-6 max-w-md mx-auto leading-loose">
           سوالی درباره مراقبت از پوست دارید؟ با کارشناسان ما مشورت کنید
